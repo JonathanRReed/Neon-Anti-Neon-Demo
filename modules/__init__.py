@@ -35,7 +35,6 @@ class IllusionModule(Protocol):
         ...
 
 
-# Module registry
 AVAILABLE_MODULES = {}
 
 

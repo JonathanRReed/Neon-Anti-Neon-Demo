@@ -9,7 +9,6 @@ linear light space (not gamma-encoded sRGB) for physical correctness.
 import numpy as np
 from typing import Tuple, List, Union, Optional
 
-# Constants for sRGB conversion
 SRGB_GAMMA = 2.4
 SRGB_LINEAR_THRESHOLD = 0.04045
 SRGB_LINEAR_SCALE = 12.92
@@ -43,7 +42,6 @@ class ColorManagement:
         srgb = np.asarray(srgb, dtype=np.float64)
         srgb = np.clip(srgb, 0.0, 1.0)
         
-        # Piecewise conversion
         linear = np.where(
             srgb <= SRGB_LINEAR_THRESHOLD,
             srgb / SRGB_LINEAR_SCALE,
@@ -70,7 +68,6 @@ class ColorManagement:
         linear = np.asarray(linear, dtype=np.float64)
         linear = np.clip(linear, 0.0, 1.0)
         
-        # Inverse threshold for linear -> sRGB
         linear_threshold = SRGB_LINEAR_THRESHOLD / SRGB_LINEAR_SCALE  # ~0.0031308
         
         srgb = np.where(
@@ -102,21 +99,17 @@ class ColorManagement:
         if len(colors) == 0:
             raise ValueError("At least one color required")
         
-        # Normalize weights
         total_weight = sum(weights)
         if total_weight == 0:
             raise ValueError("Weights cannot sum to zero")
         normalized_weights = [w / total_weight for w in weights]
         
-        # Convert all to linear
         linear_colors = [ColorManagement.srgb_to_linear(c) for c in colors]
         
-        # Weighted sum in linear space
         result = np.zeros_like(linear_colors[0], dtype=np.float64)
         for color, weight in zip(linear_colors, normalized_weights):
             result += color * weight
         
-        # Convert back to sRGB
         return ColorManagement.linear_to_srgb(result)
     
     @staticmethod
@@ -144,26 +137,21 @@ class ColorManagement:
         image = np.asarray(image, dtype=np.float32)
         has_alpha = image.shape[-1] == 4
         
-        # Separate RGB and alpha
         if has_alpha:
             rgb = image[..., :3]
             alpha = image[..., 3:4]
         else:
             rgb = image
         
-        # Convert to linear
         linear = ColorManagement.srgb_to_linear(rgb)
         
-        # Apply gaussian blur in linear space
         blurred = np.zeros_like(linear)
         for c in range(3):
             blurred[..., c] = gaussian_filter(linear[..., c], sigma=radius)
         
-        # Blend original with bloom
         result_linear = linear + blurred * intensity
         result_linear = np.clip(result_linear, 0.0, 1.0)
         
-        # Convert back to sRGB
         result = ColorManagement.linear_to_srgb(result_linear)
         
         if has_alpha:
@@ -207,12 +195,10 @@ class ColorManagement:
         current_lum = ColorManagement.compute_luminance(rgb, space='linear')
         
         if current_lum < 1e-10:
-            # Handle near-black by setting to gray
             return ColorManagement.linear_to_srgb(
                 np.full_like(linear, target_luminance)
             )
         
-        # Scale to target luminance
         scale = target_luminance / current_lum
         adjusted = linear * scale
         adjusted = np.clip(adjusted, 0.0, 1.0)
@@ -333,7 +319,6 @@ class ColorAppearance:
         else:
             hue_factor = 0.2  # Low probability outside orange range
         
-        # Saturation factor: moderate saturation favors brown
         if 0.3 <= saturation <= 0.8:
             sat_factor = 1.0
         else:
@@ -359,13 +344,11 @@ class ColorAppearance:
             # If target is brighter than surround, or very bright target, less likely brown
             lightness_factor = max(0.0, 0.3 - luminance) if luminance < 0.3 else 0.0
         
-        # Combine factors
         p_brown = hue_factor * sat_factor * lightness_factor
         
         return float(np.clip(p_brown, 0.0, 1.0))
 
 
-# Convenience functions for common operations
 def srgb_to_linear(srgb):
     """Convenience wrapper for sRGB to linear conversion."""
     return ColorManagement.srgb_to_linear(srgb)

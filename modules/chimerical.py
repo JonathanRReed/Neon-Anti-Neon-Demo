@@ -43,15 +43,12 @@ class ChimericalType(Enum):
 @dataclass
 class ChimericalParams:
     """Parameters for chimerical color demonstrations."""
-    # Type of chimerical experience
     effect_type: ChimericalType = ChimericalType.SELF_LUMINOUS
     
-    # Adaptation parameters
     adapting_hue: float = 180.0  # Cyan (complement of red for red afterimage)
     adapting_saturation: float = 1.0
     adaptation_duration: float = 45.0  # seconds
     
-    # Display settings
     fixation_size: int = 10
     
     # Derived: test field color depends on effect type
@@ -202,24 +199,19 @@ class ChimericalModule:
         """Render the adaptation screen with fixation cross."""
         adapting_color = self.get_adapting_color()
         
-        # Fill with adapting color
         image = np.zeros((height, width, 3), dtype=np.float32)
         image[:, :, 0] = adapting_color[0]
         image[:, :, 1] = adapting_color[1]
         image[:, :, 2] = adapting_color[2]
         
-        # Draw fixation cross in contrasting color
         cx, cy = width // 2, height // 2
         fix_size = self.params.fixation_size
         fix_width = 2
         
-        # Use black or white depending on adapting color brightness
         avg_brightness = sum(adapting_color) / 3
         fix_color = 0.0 if avg_brightness > 0.5 else 1.0
         
-        # Horizontal bar
         image[cy-fix_width:cy+fix_width, cx-fix_size:cx+fix_size] = fix_color
-        # Vertical bar
         image[cy-fix_size:cy+fix_size, cx-fix_width:cx+fix_width] = fix_color
         
         return image
@@ -228,21 +220,17 @@ class ChimericalModule:
         """Render the test screen for afterimage viewing."""
         test_color = self.get_test_field_color()
         
-        # Fill with test color
         image = np.zeros((height, width, 3), dtype=np.float32)
         image[:, :, 0] = test_color[0]
         image[:, :, 1] = test_color[1]
         image[:, :, 2] = test_color[2]
         
-        # Small fixation dot
         cx, cy = width // 2, height // 2
         dot_size = 3
         
-        # Contrasting dot color
         avg_brightness = sum(test_color) / 3
         dot_color = 0.0 if avg_brightness > 0.5 else 1.0
         
-        # Draw small fixation dot
         for dy in range(-dot_size, dot_size + 1):
             for dx in range(-dot_size, dot_size + 1):
                 if dx*dx + dy*dy <= dot_size*dot_size:
@@ -259,7 +247,6 @@ class ChimericalModule:
         elif self.adaptation_complete:
             return self.render_test_screen(width, height)
         else:
-            # Initial state - show adaptation screen preview
             return self.render_adaptation_screen(width, height)
     
     def get_proof_info(self) -> str:
@@ -371,13 +358,11 @@ CHIMERICAL_PRESETS = {
 }
 
 
-# Test when run directly
 if __name__ == "__main__":
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     
-    # Test each effect type
     fig, axes = plt.subplots(3, 2, figsize=(10, 12))
     
     for (name, params), (ax_adapt, ax_test) in zip(
@@ -397,7 +382,6 @@ if __name__ == "__main__":
         ax_test.set_title(f"{name}\nTest Screen")
         ax_test.axis('off')
     
-    # Use last row for info
     axes[2, 0].axis('off')
     axes[2, 1].axis('off')
     
@@ -405,7 +389,6 @@ if __name__ == "__main__":
     plt.savefig('chimerical_colors_test.png', dpi=150)
     print("Saved test image to chimerical_colors_test.png")
     
-    # Print info for first preset
     module = ChimericalModule(CHIMERICAL_PRESETS["Self-Luminous Red"])
     print("\n" + module.get_safety_warning())
     print("\n" + module.get_proof_info())
