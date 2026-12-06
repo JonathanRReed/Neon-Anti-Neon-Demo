@@ -31,21 +31,17 @@ from modules import register_module
 @dataclass
 class NeonBrownParams:
     """Parameters for the neon brown illusion."""
-    # Center patch parameters
     center_hue: float = 30.0  # Degrees (orange range: 15-45)
     center_saturation: float = 0.7
     center_luminance: float = 0.35  # Lower luminance for brown potential
     
-    # Surround parameters for each panel
     dim_surround_luminance: float = 0.15  # Dark surround -> looks orange
     bright_surround_luminance: float = 0.85  # Bright surround -> looks brown
     
-    # Edge conditions
     edge_type: str = "thin_border"  # "none", "thin_border", "gap"
-    border_luminance: float = 0.0  # Black border
+    border_luminance: float = 0.0
     gap_width: int = 5
     
-    # Display options
     show_proof_overlay: bool = True
     center_patch_size: int = 100  # Pixels
 
@@ -142,10 +138,8 @@ class NeonBrownModule:
         Returns:
             Rendered panel as (H, W, 3) array
         """
-        # Create surround (gray at specified luminance)
         panel = np.full((height, width, 3), surround_luminance, dtype=np.float32)
         
-        # Calculate center patch position
         patch_size = self.params.center_patch_size
         cx = width // 2
         cy = height // 2
@@ -154,21 +148,17 @@ class NeonBrownModule:
         x2 = x1 + patch_size
         y2 = y1 + patch_size
         
-        # Handle edge conditions
         if self.params.edge_type == "gap":
-            # Leave a gap (surround color) between patch and surround
             gap = self.params.gap_width
             x1 += gap
             y1 += gap
             x2 -= gap
             y2 -= gap
         elif self.params.edge_type == "thin_border":
-            # Draw a thin border around the patch
             border_width = 2
             panel[y1-border_width:y2+border_width, x1-border_width:x2+border_width] = \
                 self.params.border_luminance
         
-        # Draw center patch
         center_rgb = self.get_center_rgb()
         panel[y1:y2, x1:x2, 0] = center_rgb[0]
         panel[y1:y2, x1:x2, 1] = center_rgb[1]
@@ -190,11 +180,9 @@ class NeonBrownModule:
         Returns:
             Rendered image as (H, W, 3) array
         """
-        # Split width between two panels with small gap
         gap = 10
         panel_width = (width - gap) // 2
         
-        # Render both panels
         left_panel = self.render_single_panel(
             panel_width, height,
             self.params.dim_surround_luminance
@@ -204,10 +192,8 @@ class NeonBrownModule:
             self.params.bright_surround_luminance
         )
         
-        # Create gap (black)
         gap_strip = np.zeros((height, gap, 3), dtype=np.float32)
         
-        # Combine
         result = np.concatenate([left_panel, gap_strip, right_panel], axis=1)
         
         return result
@@ -218,7 +204,6 @@ class NeonBrownModule:
         hex_color = ColorManagement.rgb_to_hex(np.array(center_rgb))
         rgb_8bit = tuple(int(v * 255) for v in center_rgb)
         
-        # Predict brown probability for each surround
         p_brown_dim = ColorAppearance.predict_brown_probability(
             self.params.center_hue,
             self.params.center_saturation,
@@ -288,36 +273,29 @@ class NeonBrownModule:
         }
 
 
-# Convenience function to create standard demo
 def create_neon_brown_demo() -> NeonBrownModule:
     """Create a NeonBrownModule with default settings."""
     return NeonBrownModule()
 
 
-# Test the module
 if __name__ == "__main__":
-    # Quick visual test
     import matplotlib
-    matplotlib.use('Agg')  # Non-interactive backend
+    matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     
     module = NeonBrownModule()
     
-    # Render
     image = module.render(800, 400)
     
-    # Show proof info
     print(module.get_proof_info())
     print()
     print(module.get_explanation())
     
-    # Save test image
     plt.figure(figsize=(12, 6))
     plt.imshow(image)
     plt.title(module.name)
     plt.axis('off')
     
-    # Add proof text
     proof = module.get_proof_info().split('\n')
     for i, line in enumerate(proof):
         plt.text(400, 20 + i * 15, line, fontsize=8, ha='center', color='white',

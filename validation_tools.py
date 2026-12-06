@@ -11,7 +11,6 @@ from typing import Tuple, Dict, Optional, List
 from dataclasses import dataclass
 from datetime import datetime
 
-# Import our color management
 from color_management import ColorManagement, srgb_to_linear, linear_to_srgb
 
 
@@ -77,29 +76,23 @@ class EyedropperTool:
         if self.image_buffer is None:
             return None
         
-        # Bounds check
         h, w = self.image_buffer.shape[:2]
         if x < 0 or x >= w or y < 0 or y >= h:
             return None
         
-        # Get sRGB values
         pixel = self.image_buffer[y, x]
         if len(pixel) >= 3:
             srgb = (float(pixel[0]), float(pixel[1]), float(pixel[2]))
         else:
             return None
         
-        # Convert to linear
         linear_arr = srgb_to_linear(np.array(srgb))
         linear = (float(linear_arr[0]), float(linear_arr[1]), float(linear_arr[2]))
         
-        # Compute hex
         hex_color = ColorManagement.rgb_to_hex(np.array(srgb))
         
-        # Compute luminance
         luminance = float(ColorManagement.compute_luminance(np.array(srgb), 'srgb'))
         
-        # Create info object
         info = PixelInfo(
             x=x,
             y=y,
@@ -109,7 +102,6 @@ class EyedropperTool:
             luminance=luminance
         )
         
-        # Add to history
         self.sample_history.append(info)
         if len(self.sample_history) > self.max_history:
             self.sample_history.pop(0)
@@ -168,11 +160,9 @@ class PixelProofOverlay:
         x1, y1, w1, h1 = region1
         x2, y2, w2, h2 = region2
         
-        # Extract regions
         patch1 = image[y1:y1+h1, x1:x1+w1, :3]
         patch2 = image[y2:y2+h2, x2:x2+w2, :3]
         
-        # Check if same size
         if patch1.shape != patch2.shape:
             return {
                 'identical': False,
@@ -181,11 +171,9 @@ class PixelProofOverlay:
                 'patch2_shape': patch2.shape
             }
         
-        # Check if identical
         max_diff = np.max(np.abs(patch1.astype(float) - patch2.astype(float)))
         mean_diff = np.mean(np.abs(patch1.astype(float) - patch2.astype(float)))
         
-        # Compute mean colors
         mean1 = np.mean(patch1, axis=(0, 1))
         mean2 = np.mean(patch2, axis=(0, 1))
         
@@ -323,7 +311,6 @@ class VerificationReport:
         output = StringIO()
         writer = csv.writer(output)
         
-        # Header
         writer.writerow([
             'entry_num', 'type', 'name', 'timestamp',
             'x', 'y', 'srgb_r', 'srgb_g', 'srgb_b',
@@ -396,11 +383,9 @@ class CalibrationChecker:
         Returns:
             Gray ramp image (H, W, 3)
         """
-        # Create horizontal gradient
         x = np.linspace(0, 1, width)
         ramp = np.tile(x, (height, 1))
         
-        # Stack to RGB
         return np.stack([ramp, ramp, ramp], axis=-1).astype(np.float32)
     
     @staticmethod  
@@ -416,17 +401,13 @@ class CalibrationChecker:
         Returns:
             Test pattern image (size, size*2, 3)
         """
-        # Left side: 50% gray
         left = np.full((size, size, 3), 0.5, dtype=np.float32)
         
-        # Right side: alternating black and white stripes
         right = np.zeros((size, size, 3), dtype=np.float32)
         for i in range(size):
             if (i // 2) % 2 == 0:
-                right[:, i, :] = 1.0  # White stripe
-            # else: stays black
+                right[:, i, :] = 1.0
         
-        # Combine
         pattern = np.concatenate([left, right], axis=1)
         
         return pattern

@@ -29,9 +29,9 @@ class SimultaneousContrastParams:
     Classic effect: identical gray patches look different on 
     light vs dark backgrounds due to lateral inhibition.
     """
-    target_gray: float = 0.5  # Target patch gray level (middle gray)
-    surround1_color: Tuple[float, float, float] = (0.15, 0.15, 0.15)  # Dark surround
-    surround2_color: Tuple[float, float, float] = (0.85, 0.85, 0.85)  # Light surround
+    target_gray: float = 0.5
+    surround1_color: Tuple[float, float, float] = (0.15, 0.15, 0.15)
+    surround2_color: Tuple[float, float, float] = (0.85, 0.85, 0.85)
     patch_size: int = 100  # Larger patches for clearer effect
 
 
@@ -67,7 +67,6 @@ class SimultaneousContrastModule:
         gap = 10
         panel_width = (width - gap) // 2
         
-        # Create panels with different surrounds
         left = np.zeros((height, panel_width, 3), dtype=np.float32)
         left[:, :, 0] = self.params.surround1_color[0]
         left[:, :, 1] = self.params.surround1_color[1]
@@ -78,7 +77,6 @@ class SimultaneousContrastModule:
         right[:, :, 1] = self.params.surround2_color[1]
         right[:, :, 2] = self.params.surround2_color[2]
         
-        # Add identical target patches
         ps = self.params.patch_size
         cx, cy = panel_width // 2, height // 2
         x1, y1 = cx - ps // 2, cy - ps // 2
@@ -88,7 +86,6 @@ class SimultaneousContrastModule:
         left[y1:y2, x1:x2] = target_gray
         right[y1:y2, x1:x2] = target_gray
         
-        # Combine with gap
         gap_strip = np.zeros((height, gap, 3), dtype=np.float32)
         result = np.concatenate([left, gap_strip, right], axis=1)
         
@@ -151,14 +148,11 @@ class CheckerShadowModule:
         sq = self.params.square_size
         shadow = self.params.shadow_strength
         
-        # Checkerboard pattern with proper contrast
         light_square = 0.78
         dark_square = 0.35
         
-        # Create coordinate grids
         y_coords, x_coords = np.ogrid[:height, :width]
         
-        # Checkerboard pattern using modular arithmetic (fully vectorized)
         checker = ((x_coords // sq) + (y_coords // sq)) % 2 == 0
         image = np.where(checker, light_square, dark_square)
         image = np.stack([image, image, image], axis=-1).astype(np.float32)
@@ -167,20 +161,16 @@ class CheckerShadowModule:
         # Shadow casts from top-right corner
         cx, cy = width * 0.6, height * 0.35
         
-        # Create full coordinate arrays
         xx = np.arange(width).astype(np.float32)
         yy = np.arange(height).astype(np.float32)[:, np.newaxis]
         
-        # Elliptical shadow gradient
         shadow_x = (xx - cx) / (width * 0.4)
         shadow_y = (yy - cy) / (height * 0.5)
         shadow_dist = np.sqrt(shadow_x**2 + shadow_y**2)
         
-        # Soft shadow falloff
         in_shadow = shadow_dist < 1.0
         shadow_strength = np.clip(1.0 - shadow_dist, 0, 1) * shadow * 0.6
         
-        # Apply soft shadow
         for c in range(3):
             image[:, :, c] = image[:, :, c] * (1.0 - shadow_strength)
         
@@ -198,8 +188,6 @@ class CheckerShadowModule:
         image[ay:ay+marker_size, ax:ax+marker_size] = target
         image[by:by+marker_size, bx:bx+marker_size] = target
         
-        # Add small letter markers near the squares (as bright spots)
-        # Mark A with a small bright dot above
         self._draw_label(image, ax + marker_size//2, ay - 10, "A")
         self._draw_label(image, bx + marker_size//2, by - 10, "B")
         
@@ -209,13 +197,11 @@ class CheckerShadowModule:
         """Draw a simple label marker (just a small colored dot for now)."""
         height, width = image.shape[:2]
         radius = 5
-        # Draw a small circle
         for dy in range(-radius, radius+1):
             for dx in range(-radius, radius+1):
                 if dx*dx + dy*dy <= radius*radius:
                     py, px = y + dy, x + dx
                     if 0 <= py < height and 0 <= px < width:
-                        # Yellow marker
                         image[py, px] = [1.0, 0.9, 0.2]
     
     def get_proof_info(self) -> str:
@@ -291,12 +277,10 @@ class CornsweetModule:
             
             for x in range(width):
                 if center - edge_half <= x <= center:
-                    # Left side of edge - ramp up
                     t = (x - (center - edge_half)) / edge_half
                     adjustment = self.params.edge_contrast * (1 - t)
                     image[:, x] -= adjustment
                 elif center < x <= center + edge_half:
-                    # Right side of edge - ramp down
                     t = (x - center) / edge_half
                     adjustment = self.params.edge_contrast * (1 - t)
                     image[:, x] += adjustment
@@ -334,9 +318,9 @@ class NeonSpreadingModule:
     
     def __init__(self):
         # Blue works very well for neon spreading (per research)
-        self.inducer_color = (0.2, 0.4, 1.0)  # Bright blue
+        self.inducer_color = (0.2, 0.4, 1.0)
         self.line_width = 4
-        self.num_lines = 16  # Number of radial lines
+        self.num_lines = 16
         self.show_inducers = True
         self.inner_radius = 60  # Where colored segment ends
         self.outer_radius = 200  # Full line length
@@ -364,12 +348,10 @@ class NeonSpreadingModule:
         
         cx, cy = width // 2, height // 2
         
-        # Create coordinate grids
         y_coords, x_coords = np.ogrid[:height, :width]
         dx = x_coords - cx
         dy = y_coords - cy
         
-        # Calculate polar coordinates
         dist = np.sqrt(dx * dx + dy * dy)
         angle = np.arctan2(dy, dx)
         
@@ -383,14 +365,11 @@ class NeonSpreadingModule:
         nearest_line_angle = np.round(angle_mod / angular_spacing) * angular_spacing
         angle_diff = np.abs(angle_mod - nearest_line_angle)
         
-        # Mask for being on any radial line
         on_line = (angle_diff < line_half_width) & (dist <= self.outer_radius) & (dist > 5)
         
-        # Inner vs outer segments
         inner = on_line & (dist < self.inner_radius)
         outer = on_line & (dist >= self.inner_radius)
         
-        # Apply colors
         if self.show_inducers:
             image[inner] = self.inducer_color
         else:
@@ -420,7 +399,6 @@ class NeonSpreadingModule:
         )
 
 
-# Test when run directly
 if __name__ == "__main__":
     import matplotlib
     matplotlib.use('Agg')

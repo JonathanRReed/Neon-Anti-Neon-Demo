@@ -15,7 +15,6 @@ from color_engine import ColorEngine
 from color_management import ColorManagement, srgb_to_linear, linear_to_srgb
 from validation_tools import EyedropperTool, CalibrationChecker
 
-# Import illusion modules
 from modules.neon_brown import NeonBrownModule
 from modules.contrast_illusions import (
     SimultaneousContrastModule, CheckerShadowModule, 
@@ -24,7 +23,6 @@ from modules.contrast_illusions import (
 from modules.chimerical import ChimericalModule, ChimericalType, CHIMERICAL_PRESETS
 from modules.motion_illusions import LilacChaserModule, BenhamDiskModule
 
-# Constants
 DEFAULT_WINDOW_WIDTH = 1200
 DEFAULT_WINDOW_HEIGHT = 800
 DEFAULT_RENDER_WIDTH = 800
@@ -34,7 +32,6 @@ MAX_FRAME_SKIP = 2
 FPS_UPDATE_INTERVAL = 10  # Update FPS display every N frames
 FRAME_TIME_SAMPLES = 10   # Number of frame times to average for FPS calculation
 
-# UI Constants
 CONTROL_PANEL_WIDTH = 380
 RENDER_PANEL_WIDTH = 800
 INFO_PANEL_WIDTH = 1180
@@ -42,17 +39,14 @@ INFO_PANEL_HEIGHT = 160
 SLIDER_WIDTH = 350
 PRESET_BUTTON_WIDTH = 105
 
-# Export Constants
 DEFAULT_EXPORT_DIR = "exports"
 EXPORT_IMAGE_FORMAT = "PNG"
 
-# Performance Constants
 CPU_THROTTLE_SLEEP = 0.001  # Sleep time when running > 200 FPS
 HIGH_FPS_THRESHOLD = 200.0
 LOW_FPS_THRESHOLD = 30.0
 GOOD_FPS_THRESHOLD = 50.0
 
-# Module Constants - Available illusion modules
 AVAILABLE_MODULES = [
     ("Neon Demo", "neon_demo"),
     ("Neon Brown", "neon_brown"),
@@ -65,7 +59,6 @@ AVAILABLE_MODULES = [
     ("Benham's Disk", "benham_disk"),
 ]
 
-# Try to import ModernGL, handle gracefully if not available
 try:
     import moderngl as mgl
     MODERNGL_AVAILABLE = True
@@ -112,7 +105,6 @@ class ShaderRenderer:
             self.ctx = mgl.create_context(require=330)
             print(f"OpenGL Context: {self.ctx.version_code}")
             
-            # Load shaders and GPU buffers
             self._load_shaders()
             self._create_quad()
             self.framebuffer = self.ctx.framebuffer(
@@ -141,7 +133,6 @@ class ShaderRenderer:
         shaders = {}
         
         try:
-            # Load all shader files
             for shader_type, filepath in shader_files.items():
                 if not os.path.exists(filepath):
                     raise FileNotFoundError(f"Shader file not found: {filepath}")
@@ -149,7 +140,6 @@ class ShaderRenderer:
                 with open(filepath, 'r', encoding='utf-8') as f:
                     shaders[shader_type] = f.read()
                     
-            # Create shader programs with error handling
             try:
                 self.neon_program = self.ctx.program(
                     vertex_shader=shaders['vertex'],
@@ -177,19 +167,15 @@ class ShaderRenderer:
     
     def _create_quad(self):
         """Create a full-screen quad for rendering"""
-        # Quad vertices (positions and texture coordinates)
         vertices = np.array([
-            # positions    # texture coords
-            -1.0, -1.0,    0.0, 0.0,  # bottom left
-             1.0, -1.0,    1.0, 0.0,  # bottom right
-            -1.0,  1.0,    0.0, 1.0,  # top left
-             1.0,  1.0,    1.0, 1.0,  # top right
+            -1.0, -1.0,    0.0, 0.0,
+             1.0, -1.0,    1.0, 0.0,
+            -1.0,  1.0,    0.0, 1.0,
+             1.0,  1.0,    1.0, 1.0,
         ], dtype=np.float32)
         
-        # Create vertex buffer
         self.vbo = self.ctx.buffer(vertices.tobytes())
         
-        # Create vertex array
         self.vao = self.ctx.vertex_array(
             self.neon_program,  # We'll switch programs as needed
             [(self.vbo, '2f 2f', 'in_position', 'in_texcoord')]
@@ -208,17 +194,13 @@ class ShaderRenderer:
             RuntimeError: If rendering fails
         """
         try:
-            # Ensure GL context and resources are ready
             self._ensure_context()
             
-            # Bind framebuffer
             self.framebuffer.use()
-            self.ctx.clear(0.05, 0.05, 0.05, 1.0)  # Dark background
+            self.ctx.clear(0.05, 0.05, 0.05, 1.0)
             
-            # Choose shader program based on mode
             if color_engine.neon_mode:
                 program = self.neon_program
-                # Set neon shader uniforms (dual-color core/halo)
                 cr, cg, cb = color_engine.get_rgb()
                 hr, hg, hb = color_engine.get_halo_rgb()
                 program['core_color'] = (cr, cg, cb)
@@ -226,7 +208,6 @@ class ShaderRenderer:
                 program['halo_width'] = float(color_engine.halo_width)
                 program['halo_intensity'] = float(color_engine.halo_intensity)
                 program['bloom_intensity'] = float(color_engine.get_bloom_intensity())
-                # Pass time for pulsing animation
                 if 'time' in program:
                     program['time'] = float(time.time() % 1000.0)  # Modulo to prevent precision issues
             else:
@@ -235,16 +216,12 @@ class ShaderRenderer:
                 program['color'] = (r, g, b)
                 program['shadow_intensity'] = 0.5  # Adjust as needed
             
-            # Bind vertex array with current program
             vao = self.ctx.vertex_array(program, [(self.vbo, '2f 2f', 'in_position', 'in_texcoord')])
             
-            # Render quad
             vao.render(mgl.TRIANGLE_STRIP)
             
-            # Read pixels from framebuffer
             pixels = self.framebuffer.read(components=4, dtype='f4')
             
-            # Convert to numpy array and reshape
             texture_data = np.frombuffer(pixels, dtype=np.float32).reshape(self.height, self.width, 4)
             
             return texture_data
@@ -297,10 +274,8 @@ class NeonApp:
         print("Initializing Neon & Anti-Neon Demo...")
         
         try:
-            # Create color engine
             self.color_engine = ColorEngine()
             
-            # Initialize DearPyGui with error handling
             try:
                 dpg.create_context()
                 dpg.create_viewport(
@@ -312,13 +287,10 @@ class NeonApp:
                 print(f"Failed to initialize Dear PyGui: {e}")
                 raise RuntimeError(f"GUI initialization failed: {e}") from e
             
-            # Initialize fonts with better error handling
             self._initialize_fonts()
             
-            # Set up theme
             self._setup_theme()
             
-            # Setup Dear PyGui
             dpg.setup_dearpygui()
             
             # Initialize renderer (lazy init after viewport is shown)
@@ -333,38 +305,30 @@ class NeonApp:
                     print(f"Failed to create GPU renderer: {e}")
                     self.renderer = None
             
-            # Initialize texture and rendering state
             self._initialize_rendering_state()
             
-            # Initialize performance tracking
             self._initialize_performance_tracking()
             
-            # Initialize rendering mode flags
             self.use_gpu = MODERNGL_AVAILABLE and self.renderer is not None
             self._gpu_failed_once = False
             self._last_render_time = 0.0
             self._render_cache_valid = False
             self._last_color_state = None
             
-            # Initialize UI state
             self._toast_id = None
             self._toast_expire = 0.0
             
-            # Initialize illusion modules
             self._initialize_illusion_modules()
             
-            # Current active module
             self.current_module = "neon_demo"
             self.show_calibration = False
             
-            # Create user interface
             self._create_ui()
             
             print("Initialization complete!")
             
         except Exception as e:
             print(f"Application initialization failed: {e}")
-            # Cleanup partial initialization
             self._cleanup_on_error()
             raise
     
@@ -373,14 +337,13 @@ class NeonApp:
         self.header_font = None
         try:
             with dpg.font_registry():
-                # Try common bold fonts on various platforms
                 candidate_paths = [
                     "/System/Library/Fonts/SFNS.ttf",  # older macOS
-                    "/System/Library/Fonts/SFNSDisplay.ttf",  # macOS
-                    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",  # macOS
-                    "/System/Library/Fonts/Supplemental/HelveticaNeue.ttc",  # macOS
-                    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",  # Linux
-                    "C:\\Windows\\Fonts\\arialbd.ttf",  # Windows
+                    "/System/Library/Fonts/SFNSDisplay.ttf",
+                    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                    "/System/Library/Fonts/Supplemental/HelveticaNeue.ttc",
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                    "C:\\Windows\\Fonts\\arialbd.ttf",
                 ]
                 
                 for font_path in candidate_paths:
@@ -393,14 +356,12 @@ class NeonApp:
                         print(f"Failed to load font {font_path}: {e}")
                         continue
                 
-                # Fallback: larger default font if none found
                 if self.header_font is None:
                     self.header_font = dpg.add_font_default(size=18)
                     print("Using default font for headers")
                     
         except Exception as e:
             print(f"Font initialization failed: {e}")
-            # Continue without custom fonts
             self.header_font = None
     
     def _setup_theme(self):
@@ -436,16 +397,13 @@ class NeonApp:
                     dpg.add_theme_color(dpg.mvThemeCol_ScrollbarGrabHovered, (80, 80, 110, 180))
                     dpg.add_theme_color(dpg.mvThemeCol_ScrollbarGrabActive, (100, 100, 130, 200))
                     
-                    # Text colors
                     dpg.add_theme_color(dpg.mvThemeCol_Text, (255, 255, 255, 255))
                     dpg.add_theme_color(dpg.mvThemeCol_TextDisabled, (220, 220, 220, 200))
                     dpg.add_theme_color(dpg.mvThemeCol_TextSelectedBg, (120, 120, 160, 120))
                     
-                    # Slider colors
                     dpg.add_theme_color(dpg.mvThemeCol_SliderGrab, (130, 130, 200, 220))
                     dpg.add_theme_color(dpg.mvThemeCol_SliderGrabActive, (160, 160, 220, 240))
                     
-                    # Style settings
                     dpg.add_theme_style(dpg.mvStyleVar_WindowRounding, 16)
                     dpg.add_theme_style(dpg.mvStyleVar_ChildRounding, 14)
                     dpg.add_theme_style(dpg.mvStyleVar_FrameRounding, 10)
@@ -465,21 +423,18 @@ class NeonApp:
             
         except Exception as e:
             print(f"Theme setup failed: {e}")
-            # Continue with default theme
     
     def _initialize_rendering_state(self):
         """Initialize texture and rendering state"""
         try:
-            # Set render dimensions
             self.width = DEFAULT_RENDER_WIDTH
             self.height = DEFAULT_RENDER_HEIGHT
             
-            # Create texture registry
             with dpg.texture_registry():
                 # Initialize with black texture (DearPyGui expects flattened 1D array)
                 # Create as 3D array then flatten for proper RGBA layout
                 image = np.zeros((self.height, self.width, 4), dtype=np.float32)
-                image[..., 3] = 1.0  # Full alpha
+                image[..., 3] = 1.0
                 self.texture_data = image.flatten()
                 self.texture_id = dpg.add_dynamic_texture(self.width, self.height, self.texture_data)
                 
@@ -497,7 +452,6 @@ class NeonApp:
         self.frame_times = np.zeros(FRAME_TIME_SAMPLES, dtype=np.float32)
         self.frame_time_idx = 0
         
-        # Adaptive rendering settings
         self.target_frame_time = 1.0 / TARGET_FPS
         self.skip_frames = 0
         self.ray_quality = 0
@@ -522,7 +476,6 @@ class NeonApp:
         """Initialize all illusion modules"""
         print("Initializing illusion modules...")
         
-        # Create module instances
         self.modules = {
             "neon_brown": NeonBrownModule(),
             "simultaneous_contrast": SimultaneousContrastModule(),
@@ -534,10 +487,8 @@ class NeonApp:
             "benham_disk": BenhamDiskModule(),
         }
         
-        # Initialize validation tools
         self.eyedropper = EyedropperTool()
         
-        # Module-specific state
         self._module_texture_data = None
         self._module_needs_update = True
         
@@ -562,11 +513,9 @@ class NeonApp:
     
     def _create_ui(self):
         """Create the user interface"""
-        # Main window
         with dpg.window(label="Color Perception Laboratory", no_close=True, tag="main_window"):
             dpg.set_primary_window("main_window", True)
             
-            # Top bar with module selector
             with dpg.child_window(width=-1, height=45, tag="module_bar"):
                 with dpg.group(horizontal=True):
                     dpg.add_text("Module:", color=[200, 200, 255])
@@ -588,13 +537,10 @@ class NeonApp:
             
             dpg.add_spacer(height=5)
             
-            # Two-panel layout
             with dpg.group(horizontal=True):
-                # Left panel - Rendering
                 with dpg.child_window(width=RENDER_PANEL_WIDTH, height=DEFAULT_RENDER_HEIGHT, tag="render_panel"):
                     dpg.add_image(self.texture_id, width=RENDER_PANEL_WIDTH, height=DEFAULT_RENDER_HEIGHT, tag="render_image")
                 
-                # Right panel - Controls (will be different for each module)
                 with dpg.child_window(width=CONTROL_PANEL_WIDTH, height=DEFAULT_RENDER_HEIGHT, tag="control_panel"):
                     # Neon Demo controls (shown by default) - ALL controls in one group
                     with dpg.group(tag="neon_demo_controls"):
@@ -603,7 +549,6 @@ class NeonApp:
                             dpg.bind_item_font("hdr_color_settings", self.header_font)
                         dpg.add_separator()
                         
-                        # Mode toggle
                         with dpg.group(horizontal=True):
                             dpg.add_text("Mode:")
                             dpg.add_radio_button(
@@ -616,7 +561,6 @@ class NeonApp:
                         
                         dpg.add_spacer(height=10)
                         
-                        # Hue slider
                         dpg.add_text("Hue")
                         dpg.add_slider_float(
                             label="",
@@ -628,7 +572,6 @@ class NeonApp:
                             tag="hue_slider"
                         )
                         
-                        # Saturation slider
                         dpg.add_text("Saturation")
                         dpg.add_slider_float(
                             label="",
@@ -640,7 +583,6 @@ class NeonApp:
                             tag="saturation_slider"
                         )
                         
-                        # Brightness slider
                         dpg.add_text("Brightness")
                         dpg.add_slider_float(
                             label="",
@@ -652,7 +594,6 @@ class NeonApp:
                             tag="brightness_slider"
                         )
                         
-                        # Fluorescence slider
                         dpg.add_text("Fluorescence")
                         dpg.add_slider_float(
                             label="",
@@ -666,7 +607,6 @@ class NeonApp:
                         
                         dpg.add_spacer(height=20)
                         
-                        # Preset buttons
                         dpg.add_text("Quick Presets", color=[255, 255, 255], tag="hdr_quick_presets")
                         if self.header_font:
                             dpg.bind_item_font("hdr_quick_presets", self.header_font)
@@ -694,7 +634,6 @@ class NeonApp:
                         
                         dpg.add_spacer(height=10)
                         
-                        # Rendering mode toggle
                         with dpg.group(horizontal=True):
                             dpg.add_text("Renderer:")
                             dpg.add_radio_button(
@@ -709,7 +648,6 @@ class NeonApp:
                         # Create preset buttons in a grid layout - now with all 13 presets
                         preset_names = ColorEngine.get_preset_names()
                         
-                        # Use 3-column layout for more presets
                         for i in range(0, len(preset_names), 3):
                             with dpg.group(horizontal=True):
                                 for j in range(3):
@@ -753,7 +691,6 @@ class NeonApp:
                         
                         dpg.add_spacer(height=10)
                         
-                        # Export Button
                         dpg.add_button(
                             label="📷 Export Image",
                             width=SLIDER_WIDTH,
@@ -763,16 +700,12 @@ class NeonApp:
                         
                         dpg.add_spacer(height=10)
                         
-                        # Keyboard shortcuts help
                         dpg.add_text("Shortcuts: Space=Mode, R=Reset, ←→=Hue", 
                                     color=[150, 150, 160], tag="shortcuts_help")
-                    
-                    # END of neon_demo_controls group
                     
                     # Module-specific control panels (hidden by default)
                     self._create_module_controls()
             
-            # Bottom info panel across the width
             with dpg.child_window(width=INFO_PANEL_WIDTH, height=INFO_PANEL_HEIGHT, tag="info_panel"):
                 with dpg.group(horizontal=True):
                     with dpg.group():
@@ -806,7 +739,6 @@ class NeonApp:
                         dpg.add_text("HEX: #FF0000", tag="hex_text")
                         dpg.add_text("RGB: 255, 0, 0", tag="rgb_text")
         
-        # Register keyboard handler
         with dpg.handler_registry():
             dpg.add_key_press_handler(callback=self._on_key_press)
     
@@ -902,7 +834,6 @@ class NeonApp:
             fluorescence = getattr(ce, 'target_fluorescence', ce.fluorescence) if use_targets else ce.fluorescence
             neon_mode = getattr(ce, 'target_neon_mode', ce.neon_mode) if use_targets else ce.neon_mode
 
-            # Update text labels
             if dpg.does_item_exist("hue_text"):
                 dpg.set_value("hue_text", f"Hue: {hue:.1f}")
             if dpg.does_item_exist("saturation_text"):
@@ -914,7 +845,6 @@ class NeonApp:
             if dpg.does_item_exist("mode_text"):
                 dpg.set_value("mode_text", f"Current Mode: {'Neon' if neon_mode else 'Anti-Neon'}")
 
-            # Update sliders to reflect values
             if dpg.does_item_exist("hue_slider"):
                 dpg.set_value("hue_slider", float(hue))
             if dpg.does_item_exist("saturation_slider"):
@@ -930,11 +860,9 @@ class NeonApp:
             if dpg.does_item_exist("halo_intensity_slider"):
                 dpg.set_value("halo_intensity_slider", float(ce.halo_intensity))
 
-            # Update mode radio selection
             if dpg.does_item_exist("mode_radio"):
                 dpg.set_value("mode_radio", "Neon" if neon_mode else "Anti-Neon")
             
-            # Update HEX and RGB color displays
             hex_color = ce.get_hex_color()
             r, g, b = ce.get_rgb()
             if dpg.does_item_exist("hex_text"):
@@ -947,14 +875,12 @@ class NeonApp:
     def _on_export_image(self):
         """Export current rendering as PNG image with improved error handling"""
         try:
-            # Validate that we have image data
             if self.texture_data is None:
                 error_msg = "No image data to export yet. Please wait for rendering to complete."
                 print(error_msg)
                 self._show_toast(error_msg)
                 return
             
-            # Create exports directory with proper error handling
             export_dir = DEFAULT_EXPORT_DIR
             try:
                 if not os.path.exists(export_dir):
@@ -965,12 +891,10 @@ class NeonApp:
                 self._show_toast(error_msg)
                 return
             
-            # Generate safe filename with timestamp
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             filename = f"neon_demo_{timestamp}.png"
             filepath = os.path.join(export_dir, filename)
             
-            # Validate export data
             pixel_data = self.texture_data
             if pixel_data.size == 0 or pixel_data.dtype != np.float32:
                 error_msg = "Invalid image data format for export."
@@ -984,12 +908,10 @@ class NeonApp:
             # Flip vertically for standard image coordinate system
             img_uint8 = np.flipud(img_uint8)
             
-            # Save PNG via Pillow with error handling
             try:
                 image = Image.fromarray(img_uint8, mode='RGBA')
                 image.save(filepath, format=EXPORT_IMAGE_FORMAT, optimize=True)
                 
-                # Verify file was written successfully
                 if os.path.exists(filepath) and os.path.getsize(filepath) > 0:
                     msg = f"Image exported successfully to {filename}"
                     print(msg)
@@ -1011,14 +933,12 @@ class NeonApp:
     
     def _show_toast(self, message: str, duration: float = 2.5):
         """Show a temporary toast notification in the top-right corner."""
-        # Delete existing toast if present
         try:
             if self._toast_id and dpg.does_item_exist(self._toast_id):
                 dpg.delete_item(self._toast_id)
         except Exception:
             pass
         
-        # Compute position near top-right of the viewport
         try:
             vp_w = dpg.get_viewport_client_width()
             vp_h = dpg.get_viewport_client_height()
@@ -1038,7 +958,6 @@ class NeonApp:
     
     def _on_reset(self):
         """Handle reset button"""
-        # Reset color engine to defaults with animation
         if hasattr(self.color_engine, 'animate_to'):
             self.color_engine.animate_to(
                 target_hue=0.0,
@@ -1049,7 +968,6 @@ class NeonApp:
                 duration=0.5
             )
         else:
-            # Fallback to instant reset
             self.color_engine.set_hue(0.0)
             self.color_engine.set_saturation(1.0)
             self.color_engine.set_brightness(1.0)
@@ -1064,7 +982,6 @@ class NeonApp:
         if dpg.does_item_exist("renderer_text"):
             dpg.set_value("renderer_text", "Renderer: GPU")
         
-        # Invalidate render cache
         self._render_cache_valid = False
     
     def _on_random_color(self):
@@ -1092,7 +1009,6 @@ class NeonApp:
         """Handle keyboard shortcuts"""
         key = app_data
         
-        # Space = Toggle Neon/Anti-Neon mode
         if key == dpg.mvKey_Spacebar:
             new_mode = not self.color_engine.neon_mode
             self.color_engine.animate_to(target_neon_mode=new_mode, duration=0.3)
@@ -1101,43 +1017,36 @@ class NeonApp:
             self._sync_ui_with_engine(use_targets=True)
             self._render_cache_valid = False
         
-        # R = Reset
         elif key == dpg.mvKey_R:
             self._on_reset()
         
-        # Left Arrow = Decrease hue
         elif key == dpg.mvKey_Left:
             new_hue = (self.color_engine.hue - 15) % 360
             self.color_engine.animate_to(target_hue=new_hue, duration=0.2)
             self._sync_ui_with_engine(use_targets=True)
             self._render_cache_valid = False
         
-        # Right Arrow = Increase hue
         elif key == dpg.mvKey_Right:
             new_hue = (self.color_engine.hue + 15) % 360
             self.color_engine.animate_to(target_hue=new_hue, duration=0.2)
             self._sync_ui_with_engine(use_targets=True)
             self._render_cache_valid = False
         
-        # Up Arrow = Increase brightness
         elif key == dpg.mvKey_Up:
             new_brightness = min(1.0, self.color_engine.brightness + 0.1)
             self.color_engine.animate_to(target_brightness=new_brightness, duration=0.2)
             self._sync_ui_with_engine(use_targets=True)
             self._render_cache_valid = False
         
-        # Down Arrow = Decrease brightness
         elif key == dpg.mvKey_Down:
             new_brightness = max(0.0, self.color_engine.brightness - 0.1)
             self.color_engine.animate_to(target_brightness=new_brightness, duration=0.2)
             self._sync_ui_with_engine(use_targets=True)
             self._render_cache_valid = False
         
-        # D = Toggle demo mode
         elif key == dpg.mvKey_D:
             self._on_demo_toggle()
         
-        # Number keys 1-9 for presets
         elif key >= dpg.mvKey_1 and key <= dpg.mvKey_9:
             preset_index = key - dpg.mvKey_1  # 0-8
             preset_names = ColorEngine.get_preset_names()
@@ -1147,19 +1056,16 @@ class NeonApp:
     def _create_module_controls(self):
         """Create control panels for each illusion module (hidden by default)"""
         
-        # Generic module controls panel
         with dpg.group(tag="module_controls", show=False):
             dpg.add_text("Module Controls", color=[255, 255, 255], tag="hdr_module_controls")
             if self.header_font:
                 dpg.bind_item_font("hdr_module_controls", self.header_font)
             dpg.add_separator()
             
-            # Module description
             dpg.add_text("", tag="module_description", wrap=SLIDER_WIDTH, color=[180, 180, 200])
             
             dpg.add_spacer(height=10)
             
-            # Pixel proof info
             dpg.add_text("Pixel Proof", color=[255, 200, 100], tag="hdr_pixel_proof")
             dpg.add_separator()
             dpg.add_text("", tag="proof_text", wrap=SLIDER_WIDTH, color=[150, 255, 150])
@@ -1172,7 +1078,6 @@ class NeonApp:
             
             dpg.add_spacer(height=15)
             
-            # Module actions
             with dpg.group(horizontal=True):
                 dpg.add_button(
                     label="🔍 Show Proof",
@@ -1196,7 +1101,6 @@ class NeonApp:
             
             dpg.add_spacer(height=10)
             
-            # Animation controls (for modules with animation)
             with dpg.group(tag="animation_controls", show=False):
                 with dpg.group(horizontal=True):
                     dpg.add_button(
@@ -1214,7 +1118,6 @@ class NeonApp:
     
     def _on_module_change(self, sender, app_data):
         """Handle module selection change"""
-        # Find the module key from the display name
         module_key = "neon_demo"
         for name, key in AVAILABLE_MODULES:
             if name == app_data:
@@ -1224,28 +1127,22 @@ class NeonApp:
         self.current_module = module_key
         self._module_needs_update = True
         
-        # Update UI visibility
         is_neon_demo = (module_key == "neon_demo")
         
-        # Show/hide control panels
         if dpg.does_item_exist("neon_demo_controls"):
             dpg.configure_item("neon_demo_controls", show=is_neon_demo)
         if dpg.does_item_exist("module_controls"):
             dpg.configure_item("module_controls", show=not is_neon_demo)
         
-        # Update module info
         if not is_neon_demo and module_key in self.modules:
             module = self.modules[module_key]
             
-            # Update description
             if dpg.does_item_exist("module_description"):
                 dpg.set_value("module_description", module.description)
             
-            # Update proof text
             if hasattr(module, 'get_proof_info') and dpg.does_item_exist("proof_text"):
                 dpg.set_value("proof_text", module.get_proof_info())
             
-            # Update module info text
             if dpg.does_item_exist("module_info_text"):
                 dpg.set_value("module_info_text", f"{module.name}")
             
@@ -1256,7 +1153,6 @@ class NeonApp:
                 if has_warning and hasattr(module, 'get_safety_warning'):
                     dpg.set_value("safety_warning_text", module.get_safety_warning())
             
-            # Show animation controls for animated modules
             has_animation = hasattr(module, 'start') and hasattr(module, 'stop')
             if dpg.does_item_exist("animation_controls"):
                 dpg.configure_item("animation_controls", show=has_animation)
@@ -1264,7 +1160,6 @@ class NeonApp:
             if dpg.does_item_exist("module_info_text"):
                 dpg.set_value("module_info_text", "Original Neon Demo")
         
-        # Force re-render
         self._render_cache_valid = False
     
     def _on_calibration_toggle(self):
@@ -1320,14 +1215,12 @@ class NeonApp:
         module = self.modules[self.current_module]
         
         try:
-            # Render the module
             image = module.render(DEFAULT_RENDER_WIDTH, DEFAULT_RENDER_HEIGHT)
             
             # Ensure proper format (float32, 0-1 range)
             if image.dtype != np.float32:
                 image = image.astype(np.float32)
             
-            # Add alpha channel if needed
             if image.shape[-1] == 3:
                 alpha = np.ones((*image.shape[:2], 1), dtype=np.float32)
                 image = np.concatenate([image, alpha], axis=-1)
@@ -1343,24 +1236,19 @@ class NeonApp:
         current_time = time.time()
         elapsed = current_time - self.last_time
         
-        # Store frame time in circular buffer for averaging
         self.frame_times[self.frame_time_idx] = elapsed
         self.frame_time_idx = (self.frame_time_idx + 1) % len(self.frame_times)
         
-        # Calculate FPS based on average of recent frame times
         valid_times = self.frame_times[self.frame_times > 0]
         if len(valid_times) > 0:
             avg_frame_time = np.mean(valid_times)
             self.fps = 1.0 / avg_frame_time if avg_frame_time > 0 else 0
         
-        # Update FPS counter periodically for smoother display
         self.frame_count += 1
         if self.frame_count >= FPS_UPDATE_INTERVAL:
-            # Update FPS display
             if dpg.does_item_exist("fps_text"):
                 dpg.set_value("fps_text", f"FPS: {self.fps:.1f}")
                 
-                # Adjust rendering quality based on performance
                 if self.fps < LOW_FPS_THRESHOLD and self.skip_frames < MAX_FRAME_SKIP:
                     self.skip_frames += 1
                     if self.color_engine.neon_mode and self.ray_quality > 0:
@@ -1369,7 +1257,6 @@ class NeonApp:
                 elif self.fps > GOOD_FPS_THRESHOLD and self.skip_frames > 0:
                     self.skip_frames -= 1
                     
-                    # Gradually increase ray quality if possible
                     if current_time - self.last_quality_check > 2.0:
                         if self.ray_quality < 2:
                             self.ray_quality += 1
@@ -1386,23 +1273,19 @@ class NeonApp:
         Now supports illusion module rendering.
         """
         try:
-            # Check if rendering an illusion module
             if hasattr(self, 'current_module') and self.current_module != "neon_demo":
                 self._render_module_frame()
                 return
             
-            # Update animations and demo mode (for neon demo)
             if hasattr(self.color_engine, 'update_animation'):
                 self.color_engine.update_animation()
             if hasattr(self.color_engine, 'update_demo'):
                 self.color_engine.update_demo()
             
-            # Performance optimization: skip render if nothing changed
             current_time = time.time()
             has_changed = self._has_color_state_changed()
             is_animating = getattr(self.color_engine, 'is_animating', False)
             
-            # Only render if something changed, animating, or enough time passed for demo mode
             time_since_render = current_time - self._last_render_time
             should_render = (has_changed or is_animating or 
                            (hasattr(self.color_engine, 'demo_mode') and 
@@ -1412,7 +1295,6 @@ class NeonApp:
                 self._handle_toast_expiration()
                 return
             
-            # Try GPU rendering if enabled and available with proper initialization
             gpu_success = False
             if self.use_gpu and self.renderer and hasattr(self.renderer, 'framebuffer') and self.renderer.framebuffer:
                 try:
@@ -1435,12 +1317,10 @@ class NeonApp:
                     self.use_gpu = False
                     self._update_renderer_ui_status("CPU")
             elif self.use_gpu and not self._gpu_failed_once:
-                # GPU requested but not available - fail quietly once
                 self._gpu_failed_once = True
                 self.use_gpu = False
                 self._update_renderer_ui_status("CPU")
             
-            # CPU fallback rendering (if GPU didn't succeed)
             if not gpu_success:
                 self._fallback_render()
                 self._render_cache_valid = True
@@ -1454,16 +1334,14 @@ class NeonApp:
             self._render_error_count += 1
             if self._render_error_count <= 3:
                 print(f"Frame rendering failed: {e}")
-            # Try CPU fallback as last resort
             try:
                 self._fallback_render()
             except Exception:
-                pass  # Give up silently
+                pass
     
     def _render_module_frame(self):
         """Render the current illusion module frame"""
         try:
-            # Get the rendered image from the module
             image = self._render_illusion_module()
             
             if image is not None:
@@ -1471,7 +1349,6 @@ class NeonApp:
                 self.texture_data = image.flatten()
                 dpg.set_value(self.texture_id, self.texture_data)
                 
-                # Update proof info periodically
                 if hasattr(self, '_last_proof_update'):
                     if time.time() - self._last_proof_update > 1.0:
                         self._update_module_proof()
@@ -1516,55 +1393,43 @@ class NeonApp:
         try:
             r, g, b = self.color_engine.get_rgb()
             
-            # Validate color values
             if not all(0 <= val <= 1 for val in [r, g, b]):
                 print(f"Warning: Invalid color values: r={r}, g={g}, b={b}")
                 r, g, b = max(0, min(1, r)), max(0, min(1, g)), max(0, min(1, b))
             
-            # Create circular gradient effect
             center_x, center_y = self.width // 2, self.height // 2
             y_coords, x_coords = np.ogrid[:self.height, :self.width]
             
-            # Calculate distances from center
             distances = np.sqrt((x_coords - center_x)**2 + (y_coords - center_y)**2)
             
-            # Create circular gradient with proper normalization
             max_dist = min(center_x, center_y) * 0.8  # Leave some border
             intensity = np.clip(1.0 - distances / max_dist, 0, 1.0)
             
-            # Apply different effects based on mode
             if self.color_engine.neon_mode:
-                # Neon mode: bright center with glow effect
                 intensity = intensity ** 0.7  # Softer falloff
                 brightness_multiplier = 1.0 + self.color_engine.fluorescence * 0.5
             else:
-                # Anti-neon mode: darker, more muted
                 intensity = intensity ** 1.5  # Sharper falloff
                 brightness_multiplier = 0.6
                 r, g, b = r * 0.7, g * 0.7, b * 0.7  # Desaturate
             
-            # Apply final intensity and brightness
             final_intensity = intensity * brightness_multiplier
             
-            # Create RGBA image array
             image = np.zeros((self.height, self.width, 4), dtype=np.float32)
             image[..., 0] = r * final_intensity
             image[..., 1] = g * final_intensity  
             image[..., 2] = b * final_intensity
-            image[..., 3] = np.clip(final_intensity, 0, 1)  # Alpha channel
+            image[..., 3] = np.clip(final_intensity, 0, 1)
             
             # Flatten for DearPyGui (requires 1D array)
             self.texture_data = image.flatten()
             
-            # Update texture
             dpg.set_value(self.texture_id, self.texture_data)
             
         except Exception as e:
             print(f"CPU fallback render failed: {e}")
-            # Fill with solid color as last resort
             try:
                 r, g, b = self.color_engine.get_rgb()
-                # Create simple solid color image
                 image = np.zeros((self.height, self.width, 4), dtype=np.float32)
                 image[..., 0] = r * 0.5
                 image[..., 1] = g * 0.5
@@ -1574,7 +1439,6 @@ class NeonApp:
                 dpg.set_value(self.texture_id, self.texture_data)
             except Exception as e2:
                 print(f"Ultimate fallback failed: {e2}")
-                # Black screen as last resort
                 self.texture_data = np.zeros(self.height * self.width * 4, dtype=np.float32)
                 dpg.set_value(self.texture_id, self.texture_data)
     
@@ -1584,7 +1448,6 @@ class NeonApp:
         print("Toggle between Neon & Anti-Neon modes.")
         print("Press ESC or close the window to exit.")
         
-        # Show viewport
         dpg.show_viewport()
         
         # Warm up one Dear PyGui frame to ensure OpenGL context is current
@@ -1592,35 +1455,26 @@ class NeonApp:
         try:
             dpg.render_dearpygui_frame()
             if self.use_gpu and hasattr(self, 'renderer') and hasattr(self.renderer, '_ensure_context'):
-                # Try to initialize GL context/resources once
                 self.renderer._ensure_context()
         except Exception as e:
             # If GPU init fails here, we'll fallback automatically in _render_frame
             print(f"GPU warmup skipped: {e}")
         
-        # Frame timing variables
         frame_skip_counter = 0
         last_render_time = time.time()
         
-        # Main loop
         while dpg.is_dearpygui_running():
-            # Calculate time since last frame
             current_time = time.time()
             delta_time = current_time - last_render_time
             
-            # Adaptive rendering - skip frames if needed to maintain performance
             if frame_skip_counter >= self.skip_frames:
-                # Render frame
                 self._render_frame()
                 
-                # Calculate FPS
                 self._calculate_fps()
                 
-                # Reset frame skip counter
                 frame_skip_counter = 0
                 last_render_time = current_time
             else:
-                # Skip this frame
                 frame_skip_counter += 1
             
             # Render Dear PyGui frame (UI updates always happen)
@@ -1630,7 +1484,6 @@ class NeonApp:
             if delta_time < (1.0 / HIGH_FPS_THRESHOLD):
                 time.sleep(CPU_THROTTLE_SLEEP)
         
-        # Clean up
         dpg.destroy_context()
         if hasattr(self, 'renderer'):
             self.renderer.cleanup()

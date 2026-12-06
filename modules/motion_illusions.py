@@ -42,7 +42,7 @@ class LilacChaserParams:
     # Lilac/magenta color - complement is green for afterimage
     disc_color: Tuple[float, float, float] = (0.8, 0.4, 0.8)
     gap_duration: float = 0.125  # Per Wikipedia: ~0.125s between disappearances
-    background_color: Tuple[float, float, float] = (0.5, 0.5, 0.5)  # Neutral gray
+    background_color: Tuple[float, float, float] = (0.5, 0.5, 0.5)
 
 
 @register_module
@@ -100,7 +100,6 @@ class LilacChaserModule:
     
     def render(self, width: int, height: int) -> np.ndarray:
         """Render the current frame of the illusion - VECTORIZED for performance."""
-        # Gray background
         bg = self.params.background_color
         image = np.full((height, width, 3), bg, dtype=np.float32)
         
@@ -110,50 +109,40 @@ class LilacChaserModule:
         
         gap_idx = self.get_current_gap_index()
         
-        # Pre-compute disc drawing coordinates (vectorized)
-        # Create a grid for a single disc
         yy, xx = np.ogrid[-disc_r:disc_r+1, -disc_r:disc_r+1]
         disc_dist = np.sqrt(xx*xx + yy*yy)
         disc_mask = disc_dist <= disc_r
         
-        # Soft edge factor (gaussian-like falloff)
         edge_factor = np.maximum(0, 1 - (disc_dist / disc_r) ** 4)
         
-        # Pre-compute colors for each channel
         disc_color = np.array(self.params.disc_color)
         bg_arr = np.array(bg)
         
-        # Draw discs in a ring
         for i in range(self.params.num_discs):
             if i == gap_idx:
-                continue  # Skip the gap
+                continue
             
             angle = 2 * np.pi * i / self.params.num_discs - np.pi / 2
             disc_cx = int(cx + ring_r * np.cos(angle))
             disc_cy = int(cy + ring_r * np.sin(angle))
             
-            # Calculate bounds
             y1 = max(0, disc_cy - disc_r)
             y2 = min(height, disc_cy + disc_r + 1)
             x1 = max(0, disc_cx - disc_r)
             x2 = min(width, disc_cx + disc_r + 1)
             
-            # Calculate offset into disc template
             dy1 = y1 - (disc_cy - disc_r)
             dy2 = dy1 + (y2 - y1)
             dx1 = x1 - (disc_cx - disc_r)
             dx2 = dx1 + (x2 - x1)
             
-            # Get the relevant portion of the disc
             mask_portion = disc_mask[dy1:dy2, dx1:dx2]
             edge_portion = edge_factor[dy1:dy2, dx1:dx2]
             
-            # Apply disc color with soft edges
             for c in range(3):
                 color_blend = bg_arr[c] + (disc_color[c] - bg_arr[c]) * edge_portion
                 image[y1:y2, x1:x2, c] = np.where(mask_portion, color_blend, image[y1:y2, x1:x2, c])
         
-        # Draw fixation cross
         fix_size = 8
         fix_width = 2
         image[cy-fix_width:cy+fix_width, cx-fix_size:cx+fix_size] = 0
@@ -189,7 +178,7 @@ class BenhamDiskParams:
     """
     rotation_speed: float = 5.0  # 5 Hz is in optimal 4-6 Hz range per research
     arc_positions: List[float] = None  # Arc positions (normalized 0-1 from center)
-    arc_widths: List[float] = None  # Arc widths
+    arc_widths: List[float] = None
     
     def __post_init__(self):
         if self.arc_positions is None:
@@ -270,39 +259,30 @@ class BenhamDiskModule:
     
     def render(self, width: int, height: int) -> np.ndarray:
         """Render the current frame of Benham's disk - VECTORIZED for performance."""
-        # Create coordinate grids
         y_coords, x_coords = np.ogrid[:height, :width]
         cx, cy = width // 2, height // 2
         radius = min(width, height) // 2 - 10
         
-        # Calculate distances and angles for all pixels at once
         dx = x_coords - cx
         dy = y_coords - cy
         dist = np.sqrt(dx * dx + dy * dy)
         
-        # Normalized distance from center
         r_norm = dist / radius
         
-        # Angle from center (with rotation)
         current_angle = self.get_current_angle()
         angle = (np.arctan2(dy, dx) + current_angle) % (2 * np.pi)
         angle_norm = angle / (2 * np.pi)
         
-        # Start with white background
         image = np.ones((height, width, 3), dtype=np.float32)
         
-        # Mask for inside disk
         inside_disk = dist <= radius
         
-        # Black half (angle_norm < 0.5)
         black_half = inside_disk & (angle_norm < 0.5)
         image[black_half] = 0
         
-        # White arcs in the black half
         arc_angle = angle_norm * 2  # Normalize to black half
         arc_region = (arc_angle > 0.1) & (arc_angle < 0.4)
         
-        # Check each arc position (vectorized)
         for pos, width_val in zip(self.params.arc_positions, self.params.arc_widths):
             in_arc = np.abs(r_norm - pos) < width_val
             white_arc = black_half & arc_region & in_arc
@@ -359,33 +339,28 @@ class BenhamDiskModule:
         )
 
 
-# Test when run directly
 if __name__ == "__main__":
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     
-    # Test Lilac Chaser
     lilac = LilacChaserModule()
     lilac.start()
     
     fig, axes = plt.subplots(2, 3, figsize=(12, 8))
     
-    # Lilac chaser at different gap positions
     for i, ax in enumerate(axes[0]):
-        # Manually set gap position for demo
         lilac.start_time = time.time() - i * lilac.params.gap_duration
         img = lilac.render(300, 300)
         ax.imshow(img)
         ax.set_title(f"Lilac Chaser (gap at position {lilac.get_current_gap_index()})")
         ax.axis('off')
     
-    # Benham's disk
     benham = BenhamDiskModule()
     benham.start()
     
     for i, ax in enumerate(axes[1]):
-        benham.start_time = time.time() - i * 0.08  # Different rotation angles
+        benham.start_time = time.time() - i * 0.08
         img = benham.render(300, 300)
         ax.imshow(img)
         angle_deg = int(np.degrees(benham.get_current_angle()))

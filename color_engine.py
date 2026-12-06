@@ -8,7 +8,6 @@ import numpy as np
 import time
 from typing import Tuple, Optional, Dict, Any
 
-# Constants for color calculations
 HUE_MAX = 360.0
 SATURATION_MAX = 1.0
 BRIGHTNESS_MAX = 1.0
@@ -25,32 +24,26 @@ class ColorEngine:
     
     def __init__(self):
         """Initialize the color engine with default values"""
-        # Default values
         self.hue = 0.0  # 0-360 degrees
         self.saturation = 1.0  # 0.0-1.0
         self.brightness = 1.0  # 0.0-1.0
         self.fluorescence = 0.5  # 0.0-1.0 (additional glow effect)
         
-        # Neon halo parameters
         self.halo_width = 0.12   # 0.02 - 0.4 (in normalized radius units)
         self.halo_intensity = 1.0  # 0.0 - 2.0
         
-        # Current color modes
         self.neon_mode = True
         
-        # Animation system
         self.target_hue = 0.0
         self.target_saturation = 1.0
         self.target_brightness = 1.0
         self.target_fluorescence = 0.5
         self.target_neon_mode = True
         
-        # Animation state
         self.animation_duration = 0.5  # seconds
         self.animation_start_time = 0
         self.is_animating = False
         
-        # Demo mode
         self.demo_mode = False
         self.demo_start_time = 0
         self.demo_duration = 10.0  # seconds for full cycle
@@ -105,22 +98,18 @@ class ColorEngine:
         """
         try:
             if self.neon_mode:
-                # Neon mode: high saturation and brightness
                 s = self.saturation * (0.8 + 0.2 * self.fluorescence)
                 v = self.brightness * (0.8 + 0.2 * self.fluorescence)
             else:
-                # Anti-neon mode: low saturation and brightness
                 s = self.saturation * 0.3
                 v = self.brightness * 0.5
                 
-            # Ensure values are within valid ranges
             s = max(0.0, min(1.0, s))
             v = max(0.0, min(1.0, v))
             
             return (self.hue, s, v)
         except Exception as e:
             print(f"Error in get_hsv: {e}")
-            # Return safe default values
             return (0.0, 0.5, 0.5)
     
     def get_rgb(self) -> Tuple[float, float, float]:
@@ -134,16 +123,13 @@ class ColorEngine:
             return self._hsv_to_rgb(h, s, v)
         except Exception as e:
             print(f"Error in get_rgb: {e}")
-            # Return safe default (gray)
             return (0.5, 0.5, 0.5)
     
     def get_bloom_intensity(self):
         """Calculate bloom effect intensity based on current settings"""
         if self.neon_mode:
-            # Higher fluorescence = more bloom in neon mode
             return 0.3 + 0.7 * self.fluorescence
         else:
-            # Very little bloom in anti-neon mode
             return 0.05
     
     def get_hex_color(self):
@@ -168,14 +154,11 @@ class ColorEngine:
             Tuple of (red, green, blue) as floats in range [0, 1]
         """
         try:
-            # Normalize hue to 0-360 range
             h = h % 360.0
             
-            # Clamp s and v to valid ranges
             s = max(0.0, min(1.0, s))
             v = max(0.0, min(1.0, v))
             
-            # HSV to RGB conversion algorithm
             h_i = int(h / 60) % 6
             f = h / 60 - h_i
             p = v * (1 - s)
@@ -192,15 +175,13 @@ class ColorEngine:
                 r, g, b = p, q, v
             elif h_i == 4:
                 r, g, b = t, p, v
-            else:  # h_i == 5
+            else:
                 r, g, b = v, p, q
             
-            # Ensure output is in valid range
             return (max(0.0, min(1.0, r)), max(0.0, min(1.0, g)), max(0.0, min(1.0, b)))
             
         except Exception as e:
             print(f"Error in HSV to RGB conversion: {e}")
-            # Return safe default
             return (0.5, 0.5, 0.5)
     
     def get_halo_rgb(self) -> Tuple[float, float, float]:
@@ -216,8 +197,7 @@ class ColorEngine:
             return self._hsv_to_rgb(h, s, v)
         except Exception as e:
             print(f"Error in get_halo_rgb: {e}")
-            # Return safe default halo color
-            return (1.0, 1.0, 1.0)  # White halo as fallback
+            return (1.0, 1.0, 1.0)
     
     def animate_to(self, target_hue: Optional[float] = None, target_saturation: Optional[float] = None, 
                    target_brightness: Optional[float] = None, target_fluorescence: Optional[float] = None, 
@@ -233,7 +213,6 @@ class ColorEngine:
             duration: Animation duration in seconds
         """
         try:
-            # Validate duration
             if not isinstance(duration, (int, float)) or duration < 0:
                 print(f"Invalid duration {duration}, using default")
                 duration = 0.5
@@ -242,7 +221,6 @@ class ColorEngine:
             self.animation_duration = max(0.1, float(duration))  # Minimum 0.1s
             self.is_animating = True
             
-            # Set target values with validation
             if target_hue is not None:
                 self.target_hue = max(0.0, min(HUE_MAX, float(target_hue)))
             else:
@@ -281,23 +259,18 @@ class ColorEngine:
         elapsed = current_time - self.animation_start_time
         progress = min(elapsed / self.animation_duration, 1.0)
         
-        # Smooth easing function (ease-out cubic)
         eased_progress = 1.0 - (1.0 - progress) ** 3
         
-        # Interpolate values
         self.hue = self._lerp_angle(self.hue, self.target_hue, eased_progress)
         self.saturation = self._lerp(self.saturation, self.target_saturation, eased_progress)
         self.brightness = self._lerp(self.brightness, self.target_brightness, eased_progress)
         self.fluorescence = self._lerp(self.fluorescence, self.target_fluorescence, eased_progress)
         
-        # Handle mode switching with a delay
         if progress > 0.5 and self.neon_mode != self.target_neon_mode:
             self.neon_mode = self.target_neon_mode
         
-        # Check if animation is complete
         if progress >= 1.0:
             self.is_animating = False
-            # Ensure final values are exact
             self.hue = self.target_hue
             self.saturation = self.target_saturation
             self.brightness = self.target_brightness
@@ -322,23 +295,16 @@ class ColorEngine:
         elapsed = current_time - self.demo_start_time
         cycle_progress = (elapsed % self.demo_duration) / self.demo_duration
         
-        # Create interesting color cycles
-        # Hue cycles through all colors
         demo_hue = cycle_progress * 360
         
-        # Saturation pulses
         demo_saturation = 0.8 + 0.2 * np.sin(cycle_progress * 2 * np.pi)
         
-        # Brightness varies
         demo_brightness = 0.7 + 0.3 * np.sin(cycle_progress * 4 * np.pi)
         
-        # Fluorescence pulses
         demo_fluorescence = 0.3 + 0.7 * np.sin(cycle_progress * 3 * np.pi)
         
-        # Switch modes periodically
         demo_neon_mode = (elapsed // (self.demo_duration / 2)) % 2 == 0
         
-        # Animate to demo values
         self.animate_to(
             target_hue=demo_hue,
             target_saturation=demo_saturation,
@@ -354,7 +320,6 @@ class ColorEngine:
     
     def _lerp_angle(self, start, end, t):
         """Angular interpolation for hue values (handles wraparound)"""
-        # Calculate the shortest path around the color wheel
         diff = (end - start) % 360
         if diff > 180:
             diff -= 360
@@ -371,19 +336,14 @@ class ColorEngine:
             duration: Animation duration in seconds
         """
         try:
-            # Random hue across the spectrum
             target_hue = np.random.uniform(0, 360)
             
-            # Favor higher saturation (0.6-1.0 range)
             target_saturation = np.random.uniform(0.6, 1.0)
             
-            # Favor higher brightness (0.7-1.0 range)
             target_brightness = np.random.uniform(0.7, 1.0)
             
-            # Random fluorescence with slight bias toward higher values
             target_fluorescence = np.random.uniform(0.3, 1.0)
             
-            # Random mode with 70% chance of neon mode
             target_neon_mode = np.random.random() > 0.3
             
             self.animate_to(
@@ -397,7 +357,6 @@ class ColorEngine:
         except Exception as e:
             print(f"Error in randomize_color: {e}")
     
-    # Preset configurations for different neon styles
     PRESETS = {
         "Classic Neon": {
             "hue": 320,  # Magenta
@@ -518,7 +477,6 @@ class ColorEngine:
                 
             preset = self.PRESETS[preset_name]
             
-            # Validate preset data
             required_keys = {"hue", "saturation", "brightness", "fluorescence", "neon_mode"}
             if not all(key in preset for key in required_keys):
                 print(f"Invalid preset data for '{preset_name}': missing required keys")
