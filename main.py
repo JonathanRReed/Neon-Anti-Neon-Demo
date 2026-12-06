@@ -168,10 +168,10 @@ class ShaderRenderer:
     def _create_quad(self):
         """Create a full-screen quad for rendering"""
         vertices = np.array([
-            -1.0, -1.0,    0.0, 0.0,
-             1.0, -1.0,    1.0, 0.0,
-            -1.0,  1.0,    0.0, 1.0,
-             1.0,  1.0,    1.0, 1.0,
+            -1.0, -1.0,    0.0, 0.0,  # bottom left
+             1.0, -1.0,    1.0, 0.0,  # bottom right
+            -1.0,  1.0,    0.0, 1.0,  # top left
+             1.0,  1.0,    1.0, 1.0,  # top right
         ], dtype=np.float32)
         
         self.vbo = self.ctx.buffer(vertices.tobytes())
@@ -197,7 +197,7 @@ class ShaderRenderer:
             self._ensure_context()
             
             self.framebuffer.use()
-            self.ctx.clear(0.05, 0.05, 0.05, 1.0)
+            self.ctx.clear(0.05, 0.05, 0.05, 1.0)  # Dark background
             
             if color_engine.neon_mode:
                 program = self.neon_program
@@ -434,7 +434,7 @@ class NeonApp:
                 # Initialize with black texture (DearPyGui expects flattened 1D array)
                 # Create as 3D array then flatten for proper RGBA layout
                 image = np.zeros((self.height, self.width, 4), dtype=np.float32)
-                image[..., 3] = 1.0
+                image[..., 3] = 1.0  # Full alpha
                 self.texture_data = image.flatten()
                 self.texture_id = dpg.add_dynamic_texture(self.width, self.height, self.texture_data)
                 
@@ -1419,7 +1419,7 @@ class NeonApp:
             image[..., 0] = r * final_intensity
             image[..., 1] = g * final_intensity  
             image[..., 2] = b * final_intensity
-            image[..., 3] = np.clip(final_intensity, 0, 1)
+            image[..., 3] = np.clip(final_intensity, 0, 1)  # Alpha channel
             
             # Flatten for DearPyGui (requires 1D array)
             self.texture_data = image.flatten()

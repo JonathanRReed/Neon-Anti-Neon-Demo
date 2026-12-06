@@ -29,9 +29,9 @@ class SimultaneousContrastParams:
     Classic effect: identical gray patches look different on 
     light vs dark backgrounds due to lateral inhibition.
     """
-    target_gray: float = 0.5
-    surround1_color: Tuple[float, float, float] = (0.15, 0.15, 0.15)
-    surround2_color: Tuple[float, float, float] = (0.85, 0.85, 0.85)
+    target_gray: float = 0.5  # Target patch gray level (middle gray)
+    surround1_color: Tuple[float, float, float] = (0.15, 0.15, 0.15)  # Dark surround
+    surround2_color: Tuple[float, float, float] = (0.85, 0.85, 0.85)  # Light surround
     patch_size: int = 100  # Larger patches for clearer effect
 
 
@@ -318,9 +318,9 @@ class NeonSpreadingModule:
     
     def __init__(self):
         # Blue works very well for neon spreading (per research)
-        self.inducer_color = (0.2, 0.4, 1.0)
+        self.inducer_color = (0.2, 0.4, 1.0)  # Bright blue
         self.line_width = 4
-        self.num_lines = 16
+        self.num_lines = 16  # Number of radial lines
         self.show_inducers = True
         self.inner_radius = 60  # Where colored segment ends
         self.outer_radius = 200  # Full line length

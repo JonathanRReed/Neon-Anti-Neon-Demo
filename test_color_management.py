@@ -120,17 +120,17 @@ def test_brown_probability():
     print("Testing brown probability prediction...")
     
     p_brown_high = ColorAppearance.predict_brown_probability(
-        hue=30,
+        hue=30,  # Orange
         saturation=0.7,
         luminance=0.35,
-        surround_luminance=0.9
+        surround_luminance=0.9  # Bright surround
     )
     
     p_brown_low = ColorAppearance.predict_brown_probability(
         hue=30,
         saturation=0.7,
         luminance=0.35,
-        surround_luminance=0.1
+        surround_luminance=0.1  # Dim surround
     )
     
     assert p_brown_high > p_brown_low, (
@@ -139,7 +139,7 @@ def test_brown_probability():
     )
     
     p_brown_blue = ColorAppearance.predict_brown_probability(
-        hue=240,
+        hue=240,  # Blue
         saturation=0.7,
         luminance=0.35,
         surround_luminance=0.9

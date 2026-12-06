@@ -406,7 +406,7 @@ class CalibrationChecker:
         right = np.zeros((size, size, 3), dtype=np.float32)
         for i in range(size):
             if (i // 2) % 2 == 0:
-                right[:, i, :] = 1.0
+                right[:, i, :] = 1.0  # White stripe
         
         pattern = np.concatenate([left, right], axis=1)
         

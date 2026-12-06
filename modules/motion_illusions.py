@@ -42,7 +42,7 @@ class LilacChaserParams:
     # Lilac/magenta color - complement is green for afterimage
     disc_color: Tuple[float, float, float] = (0.8, 0.4, 0.8)
     gap_duration: float = 0.125  # Per Wikipedia: ~0.125s between disappearances
-    background_color: Tuple[float, float, float] = (0.5, 0.5, 0.5)
+    background_color: Tuple[float, float, float] = (0.5, 0.5, 0.5)  # Neutral gray
 
 
 @register_module
@@ -360,7 +360,7 @@ if __name__ == "__main__":
     benham.start()
     
     for i, ax in enumerate(axes[1]):
-        benham.start_time = time.time() - i * 0.08
+        benham.start_time = time.time() - i * 0.08  # Different rotation angles
         img = benham.render(300, 300)
         ax.imshow(img)
         angle_deg = int(np.degrees(benham.get_current_angle()))

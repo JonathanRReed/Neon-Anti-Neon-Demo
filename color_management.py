@@ -337,7 +337,7 @@ class ColorAppearance:
         if contrast_ratio > 0 and luminance < 0.5:
             # Higher contrast = more brown appearance
             # Also consider that very low luminance helps brown perception
-            contrast_factor = min(1.0, contrast_ratio / 0.5)
+            contrast_factor = min(1.0, contrast_ratio / 0.5)  # Normalize contrast
             luminance_factor = 1.0 - luminance  # Lower luminance = more brown potential
             lightness_factor = contrast_factor * luminance_factor
         else:

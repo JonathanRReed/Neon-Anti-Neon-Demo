@@ -39,7 +39,7 @@ class NeonBrownParams:
     bright_surround_luminance: float = 0.85  # Bright surround -> looks brown
     
     edge_type: str = "thin_border"  # "none", "thin_border", "gap"
-    border_luminance: float = 0.0
+    border_luminance: float = 0.0  # Black border
     gap_width: int = 5
     
     show_proof_overlay: bool = True

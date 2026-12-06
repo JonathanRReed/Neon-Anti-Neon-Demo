@@ -35,22 +35,22 @@ def test_color_value_clamping():
     
     engine = ColorEngine()
     
-    engine.set_hue(-10)
+    engine.set_hue(-10)  # Should clamp to 0
     assert engine.hue == 0.0, f"Negative hue not clamped, got {engine.hue}"
     
-    engine.set_hue(400)
+    engine.set_hue(400)  # Should clamp to 360
     assert engine.hue == 360.0, f"High hue not clamped, got {engine.hue}"
     
-    engine.set_saturation(-0.5)
+    engine.set_saturation(-0.5)  # Should clamp to 0
     assert engine.saturation == 0.0, f"Negative saturation not clamped, got {engine.saturation}"
     
-    engine.set_saturation(1.5)
+    engine.set_saturation(1.5)  # Should clamp to 1
     assert engine.saturation == 1.0, f"High saturation not clamped, got {engine.saturation}"
     
-    engine.set_brightness(-0.1)
+    engine.set_brightness(-0.1)  # Should clamp to 0
     assert engine.brightness == 0.0, f"Negative brightness not clamped, got {engine.brightness}"
     
-    engine.set_brightness(2.0)
+    engine.set_brightness(2.0)  # Should clamp to 1
     assert engine.brightness == 1.0, f"High brightness not clamped, got {engine.brightness}"
     
     print("✓ Color value clamping test passed")
@@ -88,7 +88,7 @@ def test_neon_vs_anti_neon_modes():
     print("Testing neon vs anti-neon modes...")
     
     engine = ColorEngine()
-    engine.set_hue(180)
+    engine.set_hue(180)  # Cyan
     engine.set_saturation(1.0)
     engine.set_brightness(1.0)
     

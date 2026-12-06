@@ -197,7 +197,7 @@ class ColorEngine:
             return self._hsv_to_rgb(h, s, v)
         except Exception as e:
             print(f"Error in get_halo_rgb: {e}")
-            return (1.0, 1.0, 1.0)
+            return (1.0, 1.0, 1.0)  # White halo as fallback
     
     def animate_to(self, target_hue: Optional[float] = None, target_saturation: Optional[float] = None, 
                    target_brightness: Optional[float] = None, target_fluorescence: Optional[float] = None, 
