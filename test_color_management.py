@@ -8,7 +8,6 @@ import sys
 import os
 import numpy as np
 
-# Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from color_management import (
@@ -39,11 +38,9 @@ def test_srgb_to_linear_known_values():
     """Test sRGB to linear conversion with known values."""
     print("Testing sRGB to linear with known values...")
     
-    # Black should stay black
     black_linear = srgb_to_linear(np.array([0.0, 0.0, 0.0]))
     assert np.allclose(black_linear, [0.0, 0.0, 0.0]), "Black conversion failed"
     
-    # White should stay white
     white_linear = srgb_to_linear(np.array([1.0, 1.0, 1.0]))
     assert np.allclose(white_linear, [1.0, 1.0, 1.0]), "White conversion failed"
     
@@ -78,11 +75,9 @@ def test_luminance_calculation():
     """Test luminance calculation."""
     print("Testing luminance calculation...")
     
-    # White should have luminance 1.0
     white_lum = ColorManagement.compute_luminance(np.array([1.0, 1.0, 1.0]), 'srgb')
     assert abs(white_lum - 1.0) < 0.01, f"White luminance incorrect: {white_lum}"
     
-    # Black should have luminance 0.0
     black_lum = ColorManagement.compute_luminance(np.array([0.0, 0.0, 0.0]), 'srgb')
     assert abs(black_lum) < 0.01, f"Black luminance incorrect: {black_lum}"
     
@@ -102,7 +97,6 @@ def test_hex_conversion():
     """Test RGB to hex and back."""
     print("Testing hex conversion...")
     
-    # Test known conversions
     test_cases = [
         ([1.0, 0.0, 0.0], "#FF0000"),
         ([0.0, 1.0, 0.0], "#00FF00"),
@@ -115,7 +109,6 @@ def test_hex_conversion():
         result = ColorManagement.rgb_to_hex(np.array(rgb))
         assert result == expected_hex, f"RGB {rgb} -> {result}, expected {expected_hex}"
         
-        # Test reverse
         back = ColorManagement.hex_to_rgb(expected_hex)
         assert np.allclose(back, rgb, atol=1/256), f"Hex {expected_hex} -> {back}, expected {rgb}"
     
@@ -126,7 +119,6 @@ def test_brown_probability():
     """Test brown probability prediction."""
     print("Testing brown probability prediction...")
     
-    # Orange hue with low luminance on bright surround should have high P(brown)
     p_brown_high = ColorAppearance.predict_brown_probability(
         hue=30,  # Orange
         saturation=0.7,
@@ -134,7 +126,6 @@ def test_brown_probability():
         surround_luminance=0.9  # Bright surround
     )
     
-    # Same color on dim surround should have lower P(brown)
     p_brown_low = ColorAppearance.predict_brown_probability(
         hue=30,
         saturation=0.7,
@@ -147,7 +138,6 @@ def test_brown_probability():
         f"bright={p_brown_high:.3f}, dim={p_brown_low:.3f}"
     )
     
-    # Blue hue should have low P(brown) regardless of surround
     p_brown_blue = ColorAppearance.predict_brown_probability(
         hue=240,  # Blue
         saturation=0.7,
@@ -164,7 +154,6 @@ def test_clamping():
     """Test that values are properly clamped."""
     print("Testing value clamping...")
     
-    # Values outside [0, 1] should be clamped
     out_of_range = np.array([1.5, -0.5, 2.0])
     linear = srgb_to_linear(out_of_range)
     
