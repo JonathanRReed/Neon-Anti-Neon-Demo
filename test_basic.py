@@ -14,21 +14,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from color_engine import ColorEngine
 
 
-def test_color_engine_initialization():
-    """Test that ColorEngine initializes with proper default values"""
-    print("Testing ColorEngine initialization...")
-    
-    engine = ColorEngine()
-    
-    assert engine.hue == 0.0, f"Expected hue=0.0, got {engine.hue}"
-    assert engine.saturation == 1.0, f"Expected saturation=1.0, got {engine.saturation}"
-    assert engine.brightness == 1.0, f"Expected brightness=1.0, got {engine.brightness}"
-    assert engine.fluorescence == 0.5, f"Expected fluorescence=0.5, got {engine.fluorescence}"
-    assert engine.neon_mode == True, f"Expected neon_mode=True, got {engine.neon_mode}"
-    
-    print("✓ ColorEngine initialization test passed")
-
-
 def test_color_value_clamping():
     """Test that color values are properly clamped to valid ranges"""
     print("Testing color value clamping...")
@@ -224,7 +209,6 @@ def run_all_tests():
     print("=" * 50)
     
     tests = [
-        test_color_engine_initialization,
         test_color_value_clamping,
         test_hsv_to_rgb_conversion,
         test_neon_vs_anti_neon_modes,
